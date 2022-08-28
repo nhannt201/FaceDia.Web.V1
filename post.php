@@ -1,7 +1,43 @@
-<?php
-
+<?php session_start();
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 	if(isset($_POST["submit"])) {
+		if (isset($_SESSION['love_ss'])) {
+			$sett = date("l jS \of F Y h") . "dungcoxemtrom!!!";
+			if ($sett != $_SESSION['love_ss']) {
+				header('Location: home');
+				exit;
+			}
+		} else {
+			header('Location: home');
+			exit;
+		}
+?>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <title>FaceDia Web App - Kết quả chẩn đoán</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  <style>
+   #footer {
+	   padding: 10px;
+   }
+   .resultt {
+	   width: 80%;
+	    margin: auto;
+		padding: 10px;
+   }
+  </style>
+</head>
+<body>
+<div class="container"><div class="text-center mt-5"><div class="mt-2" id="wait_cd"><h4>Đang chẩn đoán...</h4><br></div>
+<?php
+
+
 		if(!($_FILES['image_up']['name'] == '')) {
 			$target_file = basename($_FILES["image_up"]["name"]);
 			$uploadOk = 1;
@@ -12,25 +48,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 				//echo "File is an image - " . $check["mime"] . ".";
 				$uploadOk = 1;
 			  } else {
-				echo "File is not an image.";
+				echo "File is not an image or not support.<br>";
 				$uploadOk = 0;
 			  }
 			  
 			  // Check file size
-			if ($_FILES["image_up"]["size"] > 500000) {
-			  echo "Sorry, your file is too large.";
+			if ($_FILES["image_up"]["size"] > 500000000) {
+			  echo "Sorry, your file is too large.<br>";
 			  $uploadOk = 0;
 			}
 
 			// Allow certain file formats
 			if($imageFileType != "jpg" && $imageFileType != "png" && $imageFileType != "jpeg"
 			&& $imageFileType != "gif" ) {
-			  echo "Sorry, only JPG, JPEG, PNG & GIF files are allowed.";
+			  echo "Sorry, only JPG, JPEG, PNG & GIF files are allowed.<br>";
 			  $uploadOk = 0;
 			}
 			  
 			  if ($uploadOk == 0) {
-			  echo "Sorry, your file was not uploaded.";
+			  echo "Sorry, your file was not uploaded.<style>#wait_cd {display: none;}</style>";
 			// if everything is ok, try to upload file
 			} else {
 					// data fields for POST request
@@ -42,10 +78,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 					//$files = array();
 					//foreach ($filenames as $f){
 					   $files = file_get_contents($_FILES["image_up"]["tmp_name"]);
+					   $base64 = 'data:image/' . $imageFileType . ';base64,' . base64_encode($files);
+
+					   echo "<img class='border rounded' width='30%' src='".$base64."'/></div>";
 					//}
 
 					// URL to upload to
 					$url = "https://devgoapps.azurewebsites.net/uploadgetresults";
+					//$url = "https://webapp-facedia.herokuapp.com/uploadgetresults";
 
 
 					// curl
@@ -71,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 					  //  foreach ($files as $name => $content) {
 							$post_data .= "--" . $delimiter . $eol
-								. 'Content-Disposition: form-data; name="tmpimge"; filename="tmpimge"' . $eol
+								. 'Content-Disposition: form-data; name="tmpimge"; filename="tmpimge.png"' . $eol
 								//. 'Content-Type: image/png'.$eol
 								. 'Content-Transfer-Encoding: binary'.$eol
 								;
@@ -110,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 					//print_r($info['request_header']);
 
-					//var_dump($response);
+				//	var_dump($response);
 					//$results =  json_decode($response, true);
 					exportResult($response);
 				//	var_dump($results);
@@ -159,27 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 	}
 }
 	
-function exportResult($results) {
-	$expResultMore = '';
-	$expResultMoreCan = '';
-	$expResultMoreCanLittle = '';
-	$decode = json_decode($results, true);	
-	foreach($decode['probability'] as $probability) 
-	{
-			$num = $probability[0];
-			$score = $probability[1];
-				if (round(($score  * 100), 2) > 10) {
-					$expResultMore .= changeNumtoName($num)."|".round(($score  * 100), 2)."<br>";
-				} else if (round(($score  * 100), 2) > 5) {
-					$expResultMoreCan .= changeNumtoName($num)."|".round(($score  * 100), 2)."<br>";
-				} else if (round(($score  * 100), 2) > 0) {
-					$expResultMoreCanLittle .= changeNumtoName($num)."|".round(($score  * 100), 2)."<br>";
-				}
-		//printResult($probability[0], $probability[1]);
-	}
-		echo "Kha nang cao: <br>".$expResultMore."Kha nang co the: <br>".$expResultMoreCan."Va co it: <br>".$expResultMoreCanLittle;
 
-}
 function printResult($num, $score) {
 	
 	if (round(($score  * 100), 2) > 10) {
@@ -221,3 +241,83 @@ function printResult($num, $score) {
         }
         return $s;
     }
+	
+function exportResult($results) {
+	$expResultMore = '';
+	$expResultMoreCan = '';
+	$expResultMoreCanLittle = '';
+	$decode = json_decode($results, true);	
+	$main_mun = changeNumtoName($decode['probability'][0][0]);
+	if (isset($decode['probability'])) {
+		foreach($decode['probability'] as $probability) 
+		{
+				$num = $probability[0];
+				$score = $probability[1];
+					if (round(($score  * 100), 2) > 10) {
+						$expResultMore .= "<tr><td>".changeNumtoName($num)."</td><td>".round(($score  * 100), 2)."%</td></tr>";
+					} else if (round(($score  * 100), 2) > 5) {
+						$expResultMoreCan .= "<tr><td>".changeNumtoName($num)."</td><td>".round(($score  * 100), 2)."%</td></tr>";
+					} else if (round(($score  * 100), 2) > 0) {
+						$expResultMoreCanLittle .= "<tr><td>".changeNumtoName($num)."</td><td>".round(($score  * 100), 2)."%</td></tr>";
+					}
+			//printResult($probability[0], $probability[1]);
+		}
+			//echo $expResultMore."Kha nang co the: <br>".$expResultMoreCan."Va co it: <br>".$expResultMoreCanLittle;
+
+
+?>
+	<style>#wait_cd {display: none;}</style><div id="result" class="mt-2">
+<h2 class="mt-5 text-center" width="60%">KẾT QUẢ CHẨN ĐOÁN</h2>
+  <div class="text-center"><h4><?php echo $main_mun; ?></h4>         </div><div class="resultt text-center">
+<?php if (strlen($expResultMoreCanLittle) > 1) { ?>  
+  <table class="table table-bordered mt-2" >
+    <thead>
+      <tr>
+        <th width="80%">Khả năng cao</th>
+        <th>Tỉ lệ</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php echo $expResultMore; ?>
+    </tbody>
+  </table><?php } ?>   <?php if (strlen($expResultMoreCan) > 1) { ?>
+  <!--Cothe-->
+    <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th width="80%">Khả năng có thể</th>
+        <th>Tỉ lệ</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php echo $expResultMoreCan; ?>
+    </tbody>
+  </table><?php } ?> <?php if (strlen($expResultMoreCanLittle) > 1) { ?>
+  <!--Coit-->
+    <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th width="80%">Khả năng có ít</th>
+        <th>Tỉ lệ</th>
+      </tr>
+    </thead>
+    <tbody>
+    <?php echo $expResultMoreCanLittle; ?>
+    </tbody>
+  </table><?php } ?> 
+</div>
+<?php
+
+	} else {
+		echo 'No data!';
+	}
+
+
+?></div></div>
+<script>
+ window.location.replace("#result");
+</script>
+<div class="text-center mt-2" id="footer"><h5>Copyright © 2021 <i><a target="_blank" href="https://sunstudiodev.com/">SUN Studio</a></i></h5></div>
+</body>
+</html>
+<?php } ?>
